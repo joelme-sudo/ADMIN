@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oduwa Finance Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0b0e;
+            color: white;
+            padding: 2rem;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 2rem;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: #1a1b1e;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #2a2b2e;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .chart-card {
+            background: #1a1b1e;
+            border-radius: 1rem;
+            border: 1px solid #2a2b2e;
+            padding: 1.5rem;
+        }
+        .chart-container {
+            height: 300px;
+            margin-top: 1rem;
+        }
+        .ai-section {
+            background: #1a1b1e;
+            border-radius: 1rem;
+            border: 1px solid #2a2b2e;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .ai-input {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .ai-input input {
+            flex: 1;
+            padding: 0.75rem;
+            background: #2a2b2e;
+            border: 1px solid #3a3b3e;
+            border-radius: 0.5rem;
+            color: white;
+            font-size: 1rem;
+        }
+        .ai-input button {
+            padding: 0.75rem 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 0.5rem;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .ai-response {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #2a2b2e;
+            border-radius: 0.5rem;
+            min-height: 60px;
+            color: #10b981;
+            white-space: pre-line;
+        }
+        table {
+            width: 100%;
+            background: #1a1b1e;
+            border-radius: 0.5rem;
+            border: 1px solid #2a2b2e;
+            border-collapse: collapse;
+            margin-bottom: 2rem;
+        }
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #2a2b2e;
+        }
+        th { color: #667eea; }
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.875rem;
+        }
+        .verified, .completed { background: #10b981; color: black; }
+        .pending { background: #f59e0b; color: black; }
+        .details {
+            margin: 1rem 0;
+            color: #667eea;
+            cursor: pointer;
+        }
+        .command-history {
+            margin-top: 1rem;
+            max-height: 300px;
+            overflow-y: auto;
+            background: #2a2b2e;
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+        .command-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid #3a3b3e;
+        }
+        .command-text { color: #667eea; font-weight: bold; }
+        .command-response { color: #10b981; font-size: 0.9rem; margin-top: 0.25rem; }
+        .command-time { color: #666; font-size: 0.8rem; margin-top: 0.25rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Oduwa Finance Admin</h1>
+            <p style="opacity: 0.9;">Crypto • AI • Banking</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div style="opacity: 0.7;">Total Users</div>
+                <div class="stat-value" id="totalUsers">-</div>
+            </div>
+            <div class="stat-card">
+                <div style="opacity: 0.7;">Total Transactions</div>
+                <div class="stat-value" id="totalTransactions">-</div>
+            </div>
+            <div class="stat-card">
+                <div style="opacity: 0.7;">Verified Users</div>
+                <div class="stat-value" id="verifiedUsers">-</div>
+            </div>
+            <div class="stat-card">
+                <div style="opacity: 0.7;">BTC Price</div>
+                <div class="stat-value" id="btcPrice">-</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>📊 Daily Transactions</h3>
+                <div class="chart-container">
+                    <canvas id="transactionsChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>💰 Currency Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="currencyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="ai-section">
+            <h2 style="margin-bottom: 1rem;">🤖 AI Assistant</h2>
+            <div class="ai-input">
+                <input type="text" id="aiCommand" placeholder="Type a command... (e.g., 'price of btc', 'deposit 100 USD')">
+                <button onclick="sendAICommand()">Send</button>
+            </div>
+            <div class="ai-response" id="aiResponse">
+                Ready for your command...
+            </div>
+            <div class="details">
+                <details>
+                    <summary>📜 Command History</summary>
+                    <div class="command-history" id="commandHistory">
+                        Loading...
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom: 1rem;">Users</h2>
+        <div id="usersTable">Loading users...</div>
+
+        <h2 style="margin: 2rem 0 1rem;">Transactions</h2>
+        <div id="transactionsTable">Loading transactions...</div>
+    </div>
+
+    <script>
+        // Check if logged in
+        const token = localStorage.getItem('token')
+        if (!token) {
+            window.location.href = 'login.html'
+        }
+
+        async function loadData() {
+            try {
+                const usersRes = await fetch('http://localhost:5001/api/admin/users', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const users = await usersRes.json();
+                
+                const txRes = await fetch('http://localhost:5001/api/admin/transactions', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const transactions = await txRes.json();
+
+                document.getElementById('totalUsers').textContent = users.length;
+                document.getElementById('totalTransactions').textContent = transactions.length;
+                document.getElementById('verifiedUsers').textContent = 
+                    users.filter(u => u.kyc_status === 'verified').length;
+
+                document.getElementById('usersTable').innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>KYC Status</th>
+                                <th>Joined</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${users.map(user => `
+                                <tr>
+                                    <td>${user.full_name || 'N/A'}</td>
+                                    <td>${user.email}</td>
+                                    <td>
+                                        <span class="badge ${user.kyc_status}">${user.kyc_status}</span>
+                                    </td>
+                                    <td>${new Date(user.created_at).toLocaleDateString()}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+
+                document.getElementById('transactionsTable').innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Currency</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${transactions.map(tx => `
+                                <tr>
+                                    <td>${tx.email || 'N/A'}</td>
+                                    <td>${tx.type}</td>
+                                    <td>$${parseFloat(tx.amount).toLocaleString()}</td>
+                                    <td>${tx.currency}</td>
+                                    <td>
+                                        <span class="badge ${tx.status}">${tx.status}</span>
+                                    </td>
+                                    <td>${new Date(tx.created_at).toLocaleDateString()}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('usersTable').innerHTML = 
+                    '<div style="color: #ef4444; padding: 1rem;">Failed to load data. Make sure backend is running on port 5001.</div>';
+            }
+        }
+
+        async function loadCharts() {
+            try {
+                const res = await fetch('http://localhost:5001/api/admin/charts', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                // Daily transactions chart
+                const ctx1 = document.getElementById('transactionsChart').getContext('2d');
+                new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: data.daily.map(d => new Date(d.date).toLocaleDateString()),
+                        datasets: [{
+                            label: 'Transactions',
+                            data: data.daily.map(d => d.count),
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { display: false },
+                            tooltip: { 
+                                backgroundColor: '#1a1b1e',
+                                titleColor: 'white',
+                                bodyColor: '#ccc'
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                beginAtZero: true,
+                                grid: { color: '#2a2b2e' },
+                                ticks: { color: '#666' }
+                            },
+                            x: { 
+                                grid: { display: false },
+                                ticks: { color: '#666' }
+                            }
+                        }
+                    }
+                });
+                
+                // Currency distribution chart
+                const ctx2 = document.getElementById('currencyChart').getContext('2d');
+                new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.currencies.map(c => c.currency),
+                        datasets: [{
+                            data: data.currencies.map(c => parseInt(c.count)),
+                            backgroundColor: ['#667eea', '#764ba2', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { 
+                            legend: { 
+                                position: 'bottom',
+                                labels: { 
+                                    color: 'white',
+                                    font: { size: 12 },
+                                    boxWidth: 12,
+                                    padding: 15
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: '#1a1b1e',
+                                titleColor: 'white',
+                                bodyColor: '#ccc'
+                            }
+                        },
+                        cutout: '65%'
+                    }
+                });
+
+                // FIXED: BTC price fetch with error handling
+                try {
+                    const priceRes = await fetch('http://localhost:5001/api/ai/prices', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (priceRes.ok) {
+                        const prices = await priceRes.json();
+                        document.getElementById('btcPrice').textContent = prices.btc ? `$${prices.btc.toLocaleString()}` : 'N/A';
+                    } else {
+                        document.getElementById('btcPrice').textContent = 'N/A';
+                    }
+                } catch (priceError) {
+                    console.error('Price fetch error:', priceError);
+                    document.getElementById('btcPrice').textContent = 'N/A';
+                }
+
+            } catch (error) {
+                console.error('Chart error:', error);
+            }
+        }
+
+        async function sendAICommand() {
+            const command = document.getElementById('aiCommand').value;
+            if (!command) return;
+            
+            const responseDiv = document.getElementById('aiResponse');
+            responseDiv.textContent = 'Processing...';
+            
+            try {
+                const res = await fetch('http://localhost:5001/api/ai/command', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ command })
+                });
+                
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    responseDiv.innerHTML = `✅ ${data.message}`;
+                    if (data.transaction) {
+                        responseDiv.innerHTML += `<br><small>Transaction ID: ${data.transaction.id}</small>`;
+                    }
+                } else {
+                    responseDiv.innerHTML = `❌ ${data.message || 'Command failed'}`;
+                }
+                
+                document.getElementById('aiCommand').value = '';
+                loadCommandHistory();
+                loadData();
+                loadCharts();
+                
+            } catch (error) {
+                responseDiv.innerHTML = `❌ Connection error: ${error.message}`;
+                console.error('AI Command Error:', error);
+            }
+        }
+
+        async function loadCommandHistory() {
+            try {
+                const res = await fetch('http://localhost:5001/api/ai/commands', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) return;
+                
+                const commands = await res.json();
+                
+                const historyDiv = document.getElementById('commandHistory');
+                if (commands.length === 0) {
+                    historyDiv.innerHTML = '<div style="color: #666;">No commands yet</div>';
+                    return;
+                }
+                
+                historyDiv.innerHTML = commands.map(cmd => `
+                    <div class="command-item">
+                        <div class="command-text">> ${cmd.command}</div>
+                        <div class="command-response">${cmd.response || cmd.status}</div>
+                        <div class="command-time">${new Date(cmd.created_at).toLocaleString()}</div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        // Initial load
+        loadData();
+        loadCharts();
+        loadCommandHistory();
+    </script>
+</body>
+</html>
